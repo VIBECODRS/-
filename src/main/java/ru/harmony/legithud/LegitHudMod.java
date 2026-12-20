@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.network.ClientPlayerEntity;
 import ru.harmony.legithud.legit.LegitTargetInfo;
 
 import java.util.ArrayDeque;
@@ -16,28 +17,32 @@ public class LegitHudMod implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        HudRenderCallback.EVENT.register((DrawContext context, float tickDelta) -> {
-            MinecraftClient client = MinecraftClient.getInstance();
-            if (client.player == null || client.options.hudHidden) return;
+        // Используем анонимный класс, чтобы не зависеть от версии параметра tickCounter в лямбде
+        HudRenderCallback.EVENT.register((context, tickCounter) -> renderHud(context));
+    }
 
-            long now = System.currentTimeMillis();
-            pruneOldClicks(now);
+    private static void renderHud(DrawContext context) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        ClientPlayerEntity player = client.player;
+        if (player == null || client.options.hudHidden) return;
 
-            int cps = LEFT_CLICKS.size();
-            String sprintStatus = (showSprint && client.player.isSprinting()) ? "Sprint: ON" : "Sprint: OFF";
-            String yawText = String.format("Yaw: %.1f", normalizeYaw(client.player.getYaw()));
-            String targetName = LegitTargetInfo.getCrosshairTargetName(client);
+        long now = System.currentTimeMillis();
+        pruneOldClicks(now);
 
-            TextRenderer tr = client.textRenderer;
-            int x = 8;
-            int y = 8;
+        int cps = LEFT_CLICKS.size();
+        String sprintStatus = (showSprint && player.isSprinting()) ? "Sprint: ON" : "Sprint: OFF";
+        String yawText = String.format("Yaw: %.1f", normalizeYaw(player.getYaw()));
+        String targetName = LegitTargetInfo.getCrosshairTargetName(client);
 
-            context.fill(x - 4, y - 4, x + 148, y + 48, 0x80000000);
-            context.drawTextWithShadow(tr, "CPS: " + cps, x, y, 0x00FFAA);
-            context.drawTextWithShadow(tr, sprintStatus, x, y + 11, 0xFFFFFF);
-            context.drawTextWithShadow(tr, yawText, x, y + 22, 0xA0C4FF);
-            context.drawTextWithShadow(tr, "Target: " + targetName, x, y + 33, 0xFFD166);
-        });
+        TextRenderer tr = client.textRenderer;
+        int x = 8;
+        int y = 8;
+
+        context.fill(x - 4, y - 4, x + 148, y + 48, 0x80000000);
+        context.drawTextWithShadow(tr, "CPS: " + cps, x, y, 0x00FFAA);
+        context.drawTextWithShadow(tr, sprintStatus, x, y + 11, 0xFFFFFF);
+        context.drawTextWithShadow(tr, yawText, x, y + 22, 0xA0C4FF);
+        context.drawTextWithShadow(tr, "Target: " + targetName, x, y + 33, 0xFFD166);
     }
 
     public static void recordLeftClick() {
