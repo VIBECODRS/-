@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "legithud",
+  "version": "${version}",
+  "name": "Harmony Legit HUD",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "ru.harmony.legithud.LegitHudMod"
+    ]
+  },
+  "mixins": [
+    "legithud.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": ">=1.21.4",
+    "fabric-api": "*"
+  }
+}
