@@ -17,6 +17,22 @@ public class MouseLegitMixin {
 
         if (button == 0 && action == 1) {
             LegitHudMod.recordLeftClick();
+
+            // Check touch/click on the top-right GUI button
+            if (LegitHudMod.showGuiButton) {
+                double scale = client.getWindow().getScaleFactor();
+                int sw = client.getWindow().getScaledWidth();
+                int btnW = 54;
+                int btnH = 18;
+                int bx = sw - btnW - 8;
+                int by = 8;
+
+                double mx = client.mouse.getX() / scale;
+                double my = client.mouse.getY() / scale;
+                if (mx >= bx && mx <= bx + btnW && my >= by && my <= by + btnH) {
+                    LegitHudMod.requestOpenGui();
+                }
+            }
         }
     }
 }
