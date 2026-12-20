@@ -1,6 +1,8 @@
 package ru.harmony.legithud;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
@@ -28,8 +30,10 @@ public class LegitHudMod implements ClientModInitializer {
     public static boolean showYaw = true;
     public static boolean showTarget = true;
     public static boolean aimAssistEnabled = false;
+    public static boolean showGuiButton = true;
 
     private static KeyBinding openGuiKey;
+    private static int pendingOpenTicks = 0;
 
     @Override
     public void onInitializeClient() {
@@ -40,7 +44,20 @@ public class LegitHudMod implements ClientModInitializer {
             "category.legithud"
         ));
 
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
+            dispatcher.register(ClientCommandManager.literal("legitgui").executes(ctx -> {
+                pendingOpenTicks = 2;
+                return 1;
+            }))
+        );
+
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (pendingOpenTicks > 0) {
+                pendingOpenTicks--;
+                if (pendingOpenTicks == 0 && client.currentScreen == null) {
+                    client.setScreen(new ClickGuiScreen());
+                }
+            }
             while (openGuiKey.wasPressed()) {
                 if (client.currentScreen == null) {
                     client.setScreen(new ClickGuiScreen());
@@ -51,12 +68,30 @@ public class LegitHudMod implements ClientModInitializer {
         HudRenderCallback.EVENT.register((context, tickCounter) -> renderHud(context));
     }
 
-    private static void renderHud(DrawContext context) {
-        if (!showHud) return;
+    public static void requestOpenGui() {
+        pendingOpenTicks = 2;
+    }
 
+    private static void renderHud(DrawContext context) {
         MinecraftClient client = MinecraftClient.getInstance();
         ClientPlayerEntity player = client.player;
         if (player == null || client.options.hudHidden) return;
+
+        TextRenderer tr = client.textRenderer;
+
+        // Touch/tablet fallback button in top-right corner
+        if (showGuiButton && client.currentScreen == null) {
+            int sw = client.getWindow().getScaledWidth();
+            int btnW = 54;
+            int btnH = 18;
+            int bx = sw - btnW - 8;
+            int by = 8;
+            context.fill(bx, by, bx + btnW, by + btnH, 0xCC1B1919);
+            context.drawBorder(bx, by, btnW, btnH, 0xFFFF6B5B);
+            context.drawCenteredTextWithShadow(tr, "GUI", bx + btnW / 2, by + 5, 0xFFFFFF);
+        }
+
+        if (!showHud) return;
 
         long now = System.currentTimeMillis();
         pruneOldClicks(now);
@@ -70,7 +105,6 @@ public class LegitHudMod implements ClientModInitializer {
 
         if (lines.isEmpty()) return;
 
-        TextRenderer tr = client.textRenderer;
         int x = 8;
         int y = 8;
         int boxH = lines.size() * 11 + 4;
