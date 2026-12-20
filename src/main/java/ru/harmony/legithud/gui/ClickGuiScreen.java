@@ -41,7 +41,8 @@ public class ClickGuiScreen extends Screen {
         ));
         modulesByTab.put("Визуалы", List.of(
             new ModuleEntry("CPS Counter", "HUD", () -> LegitHudMod.showCps, v -> LegitHudMod.showCps = v),
-            new ModuleEntry("Yaw Compass", "HUD", () -> LegitHudMod.showYaw, v -> LegitHudMod.showYaw = v)
+            new ModuleEntry("Yaw Compass", "HUD", () -> LegitHudMod.showYaw, v -> LegitHudMod.showYaw = v),
+            new ModuleEntry("GUI Button", "HUD", () -> LegitHudMod.showGuiButton, v -> LegitHudMod.showGuiButton = v)
         ));
         modulesByTab.put("Движение", List.of());
         modulesByTab.put("Игрок", List.of());
